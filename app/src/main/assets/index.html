@@ -1,0 +1,148 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VALL AUTO APP</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}body{min-height:100vh;background:linear-gradient(145deg,#06152b,#071e3b 60%,#041126);color:#fff;font-family:Arial,sans-serif;padding:16px 14px 100px}.header{text-align:center;padding:18px 4px 22px}.logo{font-size:26px;font-weight:900;letter-spacing:1.5px;text-shadow:0 0 15px #168cff}.sub{color:#8ebcf5;font-size:12px;margin-top:7px}.card{background:linear-gradient(145deg,#102c52,#091d39);border:1px solid #24538b;border-radius:17px;padding:16px;margin-bottom:15px;box-shadow:0 5px 18px #0005}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.title{font-size:15px;font-weight:bold;margin-bottom:12px}.muted{color:#a9c5e8;font-size:12px;line-height:1.6}.blue{color:#55baff;font-size:12px;font-weight:bold}.big{font-size:22px;font-weight:bold;color:#55bdff}.btn{width:100%;border:0;border-radius:12px;padding:14px;color:#fff;font-weight:bold;background:linear-gradient(90deg,#087bff,#20baff);margin-top:12px}.stop{background:#a72d48}.secondary{background:#123f70;border:1px solid #347ac0}.field{width:100%;background:#081a32;border:1px solid #28608e;border-radius:10px;padding:13px;color:#fff;margin-top:8px;font-size:15px}.fieldrow{display:grid;grid-template-columns:1fr 1fr;gap:12px}.status{padding:12px;border-radius:10px;background:#0a1b33;border:1px solid #1b416b;margin-top:12px;font-size:12px;color:#9ecaff}.nav{position:fixed;bottom:10px;left:12px;right:12px;display:flex;justify-content:space-around;background:#071d45f5;border:1px solid #3768a9;border-radius:20px;padding:10px 2px}.nav button{border:0;background:none;color:#9bb8dc;font-size:11px;padding:5px}.nav button.active{color:#55bdff}.page{display:none}.page.active{display:block}.tag{display:inline-block;padding:5px 9px;background:#0a345e;border-radius:20px;color:#74caff;font-size:10px}.log{padding:12px;background:#0a1b33;border-radius:10px;color:#9ecaff;font-size:12px;line-height:1.7;margin-top:8px}
+.applist{max-height:280px;overflow:auto;background:#081a32;border:1px solid #28608e;border-radius:10px;margin-top:8px}
+.appitem{display:flex;align-items:center;gap:10px;padding:10px;border-bottom:1px solid #1b416b;font-size:13px}
+.appitem:last-child{border-bottom:0}
+.appitem input{width:20px;height:20px;flex:none}
+.appitem small{display:block;color:#7fa6d6;font-size:11px;margin-top:2px;word-break:break-all}
+.minibtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.swatch{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:middle;margin-right:6px;border:1px solid #fff6}
+#log{white-space:pre-wrap}
+</style></head><body>
+<header class="header"><div class="logo">VALL AUTO APP</div><div class="sub">MOBILE LEGENDS AUTOMATION</div></header>
+<section id="home" class="page active"><input id="px" type="hidden" value="0"><input id="py" type="hidden" value="0">
+
+<div class="card"><div class="row"><div><div class="title">PILIH APLIKASI</div><div class="blue">Centang semua klon yang mau dibuka berurutan</div></div><span class="tag" id="selCount">0 DIPILIH</span></div>
+<input id="filter" class="field" type="text" placeholder="Cari nama / paket, contoh: mlbb.advance" oninput="renderApps()">
+<div class="applist" id="appList"><div class="appitem">Memuat daftar aplikasi...</div></div>
+<div class="minibtns"><button class="btn secondary" onclick="selectFiltered(true)">PILIH SEMUA (HASIL CARI)</button><button class="btn secondary" onclick="selectFiltered(false)">KOSONGKAN</button></div>
+<button class="btn secondary" onclick="refreshApps()">MUAT ULANG DAFTAR APLIKASI</button></div>
+
+<div class="card"><div class="row"><div class="title">DETEKSI GAMBAR</div><span class="tag">TANPA SENTUH</span></div>
+<p class="muted">Putaran 1: tiap aplikasi dibuka sampai layar loading terdeteksi, lalu ke Home dan lanjut ke aplikasi berikutnya. Putaran 2: kembali ke aplikasi pertama sampai layar Create Character muncul, tombol Okay diketuk otomatis, lalu aplikasi ditutup (opsional) dan lanjut ke aplikasi kedua dan seterusnya. Kalau layar tidak muncul dalam batas waktu, aplikasi dibuka ulang (maks 3x), lalu dilewati. Butuh Android 11+.</p>
+<label class="muted" style="display:block;margin-top:10px">KEMIRIPAN MINIMAL % (50–99, besar = lebih ketat)<input id="tol" class="field" type="number" min="50" max="99" value="85" onchange="saveSettings()"></label>
+<label class="muted" style="display:block;margin-top:10px">PUTARAN 1: TUNGGU SETELAH LOADING TERDETEKSI (DETIK, mis. 1.3)<input id="hold" class="field" type="number" min="0" max="60" step="0.1" value="0.3" onchange="saveSettings()"></label>
+<label class="muted" style="display:block;margin-top:10px">PUTARAN 2: TUNGGU SETELAH OKAY SEBELUM TUTUP (DETIK)<input id="okay" class="field" type="number" min="0" max="60" step="0.1" value="1.5" onchange="saveSettings()"></label>
+<label class="muted" style="display:flex;align-items:center;gap:10px;margin-top:10px"><input id="closeapp" type="checkbox" checked onchange="saveSettings()" style="width:22px;height:22px">TUTUP APLIKASI SETELAH OKAY (PUTARAN 2)</label>
+<div class="fieldrow" style="margin-top:10px"><label class="muted">TITIK OKAY · X (OPSIONAL)<input id="tx" class="field" type="number" min="0" value="0" onchange="saveSettings()"></label><label class="muted">TITIK OKAY · Y<input id="ty" class="field" type="number" min="0" value="0" onchange="saveSettings()"></label></div>
+<p class="muted" style="margin-top:6px">Biarkan 0 = tombol Okay diketuk otomatis. Isi hanya kalau ketukan meleset.</p></div>
+
+<div class="card"><div class="row"><div class="title">MODE</div><span class="tag">PILIH</span></div>
+<select id="mode" class="field" onchange="saveSettings()"><option value="detect">Deteksi gambar (Android 11+)</option><option value="timer">Timer: buka X detik, Home, lanjut</option></select>
+<label class="muted" style="display:block;margin-top:10px">MODE TIMER: LAMA APLIKASI DIBUKA (DETIK)<input id="opensec" class="field" type="number" min="1" max="3600" value="10" onchange="saveSettings()"></label>
+<label class="muted" style="display:flex;align-items:center;gap:10px;margin-top:10px"><input id="loop" type="checkbox" onchange="saveSettings()" style="width:22px;height:22px">ULANGI TERUS (LOOP) · MODE TIMER</label>
+<p class="muted" style="margin-top:6px">Mode timer membuka tiap aplikasi sesuai lama di atas, menekan Home, menunggu "Jeda antar aplikasi", lalu lanjut. Opsi "Tutup aplikasi" ikut menutup proses setelah Home. Tidak butuh deteksi gambar.</p></div>
+
+<div class="card"><div class="row"><div class="title">KONTROL OTOMATIS</div><div class="big" id="status">BERHENTI</div></div>
+<p class="muted">Tiap aplikasi dibuka, dipantau sampai gambar loading terdeteksi (tanpa durasi tetap), lalu kembali ke Home, jeda, dan lanjut ke aplikasi berikutnya sampai semua selesai.</p>
+<div class="fieldrow"><label class="muted">BATAS WAKTU PER PERCOBAAN (DETIK, 0 = TANPA BATAS)<input id="run" class="field" type="number" min="0" max="3600" value="90" onchange="saveSettings()"></label><label class="muted">JEDA ANTAR APLIKASI (DETIK)<input id="rest" class="field" type="number" min="2" max="600" value="5" onchange="saveSettings()"></label></div>
+<button class="btn" onclick="start()">MULAI OTOMATIS</button><button class="btn stop" onclick="stop()">HENTIKAN</button><div class="status" id="access">Memeriksa Accessibility...</div></div>
+
+<div class="card"><div class="title">PANDUAN AKTIVASI</div><p class="muted">1. Aktifkan layanan Accessibility VALL AUTO APP.<br>2. Izinkan Tampil di atas aplikasi lain.<br>3. Pilih aplikasi (gambar yang dideteksi sudah bawaan).<br>4. Tekan MULAI OTOMATIS. Tombol STOP melayang bisa dipakai kapan saja.</p><button class="btn secondary" onclick="accessSettings()">BUKA PENGATURAN ACCESSIBILITY</button></div>
+</section>
+
+<section id="shop" class="page"><div class="card"><div class="title">VALL STORE</div><p class="muted">VALL AUTO APP · Mobile Legends automation</p><div class="log">Versi 1.4.0<br>Lisensi: Lokal · Tidak memerlukan License Key</div></div></section>
+<section id="logs" class="page"><div class="card"><div class="title">LOG AKTIVITAS</div><div id="log" class="log">Belum ada aktivitas.</div></div></section>
+<section id="settings" class="page"><div class="card"><div class="title">SETELAN</div><div class="muted">Sistem lisensi lokal</div><div class="status">License Key: Tidak diperlukan<br>Target: Aplikasi pilihan (banyak)<br>Accessibility: <span id="access2">-</span></div><button class="btn secondary" onclick="accessSettings()">PENGATURAN ACCESSIBILITY</button></div></section>
+<nav class="nav"><button class="active" onclick="tab('home',this)">▣<br>Aplikasi</button><button onclick="tab('shop',this)">◇<br>Toko</button><button onclick="tab('logs',this)">≡<br>Log</button><button onclick="tab('settings',this)">⚙<br>Setelan</button></nav>
+
+<script>
+const $=id=>document.getElementById(id);
+let appList=[];
+let selected=new Set();
+const KEY='vall_settings_v19';
+
+function tab(id,b){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));$(id).classList.add('active');document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));b.classList.add('active')}
+
+function saveSettings(){
+  try{localStorage.setItem(KEY,JSON.stringify({
+    sel:[...selected],run:$('run').value,rest:$('rest').value,
+    px:$('px').value,py:$('py').value,tol:$('tol').value,hold:$('hold').value,okay:$('okay').value,closeapp:$('closeapp').checked,tx:$('tx').value,ty:$('ty').value,
+    mode:$('mode').value,opensec:$('opensec').value,loop:$('loop').checked
+  }))}catch(e){}
+}
+function loadSettings(){
+  try{
+    const s=JSON.parse(localStorage.getItem(KEY)||'{}');
+    if(s.sel)selected=new Set(s.sel);
+    ['run','rest','px','py','tol','hold','okay','tx','ty','mode','opensec'].forEach(k=>{if(s[k]!==undefined)$(k).value=s[k]});
+    if(s.closeapp!==undefined)$('closeapp').checked=!!s.closeapp;
+    if(s.loop!==undefined)$('loop').checked=!!s.loop;
+  }catch(e){}
+}
+
+function natural(a,b){return a.localeCompare(b,'id',{numeric:true,sensitivity:'base'})}
+
+function refreshApps(){
+  if(!window.VallAndroid){$('appList').innerHTML='<div class="appitem">Fitur Android tidak tersedia</div>';return}
+  try{
+    appList=JSON.parse(VallAndroid.getLaunchableApps()||'[]');
+    appList.sort((a,b)=>natural(a.name,b.name)||natural(a.package,b.package));
+    renderApps();
+  }catch(e){$('appList').innerHTML='<div class="appitem">Gagal memuat aplikasi</div>'}
+}
+
+function filteredApps(){
+  const q=$('filter').value.trim().toLowerCase();
+  return q?appList.filter(a=>a.name.toLowerCase().includes(q)||a.package.toLowerCase().includes(q)):appList;
+}
+
+function renderApps(){
+  const box=$('appList'),list=filteredApps();
+  box.innerHTML='';
+  if(!list.length){box.innerHTML='<div class="appitem">Tidak ada aplikasi ditemukan</div>';updateCount();return}
+  list.forEach(a=>{
+    const row=document.createElement('label');row.className='appitem';
+    const cb=document.createElement('input');cb.type='checkbox';cb.checked=selected.has(a.package);
+    cb.onchange=()=>{cb.checked?selected.add(a.package):selected.delete(a.package);updateCount();saveSettings()};
+    const t=document.createElement('div');
+    const n=document.createElement('div');n.textContent=a.name;
+    const p=document.createElement('small');p.textContent=a.package;
+    t.appendChild(n);t.appendChild(p);row.appendChild(cb);row.appendChild(t);box.appendChild(row);
+  });
+  updateCount();
+}
+
+function selectFiltered(on){
+  filteredApps().forEach(a=>on?selected.add(a.package):selected.delete(a.package));
+  renderApps();saveSettings();
+}
+function updateCount(){$('selCount').textContent=selected.size+' DIPILIH'}
+
+function accessSettings(){VallAndroid.openAccessibilitySettings()}
+
+function start(){
+  const pkgs=appList.filter(a=>selected.has(a.package)).map(a=>a.package);
+  if(!pkgs.length){alert('Pilih minimal satu aplikasi.');return}
+  const run=Number($('run').value),rest=Number($('rest').value);
+  if(!Number.isFinite(run)||(run!==0&&(run<10||run>3600))||!Number.isFinite(rest)||rest<2||rest>600){alert('Batas waktu 0 (tanpa batas) atau 10–3600 detik, jeda minimal 2 detik.');return}
+  const hold=Number($('hold').value);
+  if(!Number.isFinite(hold)||hold<0||hold>60){alert('Waktu tunggu setelah loading 0–60 detik.');return}
+  const okay=Number($('okay').value);
+  if(!Number.isFinite(okay)||okay<0||okay>60){alert('Waktu tunggu setelah Okay 0–60 detik.');return}
+  const osec=Number($('opensec').value);
+  if($('mode').value==='timer'&&(!Number.isFinite(osec)||osec<1||osec>3600)){alert('Lama aplikasi dibuka 1–3600 detik.');return}
+  saveSettings();
+  VallAndroid.startAuto(JSON.stringify({
+    packages:pkgs,timeout:run,gap:rest,
+    x:Number($('px').value)||0,y:Number($('py').value)||0,min:Number($('tol').value)||85,
+    holdMs:Math.round(hold*1000),okayMs:Math.round(okay*1000),closeApp:$('closeapp').checked,tapX:Number($('tx').value)||0,tapY:Number($('ty').value)||0,
+    mode:$('mode').value,openSec:Math.round(osec)||10,loop:$('loop').checked
+  }));
+  setTimeout(check,500);
+}
+function stop(){VallAndroid.stopAuto();setTimeout(check,300)}
+
+function check(){
+  if(!window.VallAndroid)return;
+  const ok=VallAndroid.isAccessibilityEnabled();
+  $('access').textContent=ok?'Accessibility TERHUBUNG':'Accessibility BELUM AKTIF';
+  $('access2').textContent=ok?'Aktif':'Belum aktif';
+  $('status').textContent=VallAndroid.getStatus();
+  $('log').textContent=VallAndroid.getLog();
+}
+
+loadSettings();
+setInterval(check,2000);check();refreshApps();
+</script></body></html>

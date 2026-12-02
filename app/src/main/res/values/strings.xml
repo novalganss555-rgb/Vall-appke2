@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="service_desc">Dipakai untuk menekan tombol Home otomatis di sela pembukaan aplikasi.</string>
+    <string name="accessibility_description">Membuka aplikasi pilihan secara berurutan, memantau layar persetujuan, lalu mengembalikan perangkat ke layar Home.</string>
 </resources>

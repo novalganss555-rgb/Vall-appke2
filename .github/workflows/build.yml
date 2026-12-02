@@ -1,7 +1,7 @@
 name: Build APK
 on:
-  push:
   workflow_dispatch:
+  push:
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -10,13 +10,12 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 8.9
-      - name: Build debug APK
-        run: gradle assembleDebug --no-daemon
+          gradle-version: '8.9'
+      - run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: AutoSwitcher-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: VallAutoApp-debug
+          path: app/build/outputs/apk/debug/*.apk
